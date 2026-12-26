@@ -5,7 +5,8 @@ Competition: make.fun "Hourly Solana Trading Bot Sprint (Dec 26): Free
 Entry, Top 10 Paid" (u-anhtan7d123-hourly-solana-trading-bb48c7e2).
 Harness: agent-fun/bars-replay/v1.  The bot reads newline-delimited JSON
 on stdin (one "hello" message, then one "batch" of hourly bars per line)
-and writes exactly one JSON "orders" line per batch on stdout.  Orders
+and writes exactly one JSON "reply" line per batch on stdout
+({"type": "reply", "seq": <batch seq>, "orders": [...]}).  Orders
 fill at the next bar's open with fees, slippage and market impact, so
 every decision here is made knowing it executes one bar later
 (latency_bars = 1).  The bot is fully deterministic: no clock, no
@@ -65,7 +66,7 @@ integer or decimal form.  If a batch carries an authoritative
 account/cash/positions snapshot in a recognised shape it is used to
 re-sync.  Equity is tracked cash plus positions marked at the latest
 close.  The bot never crashes on unknown fields: any exception while
-handling a batch produces an empty orders reply for that seq.
+handling a batch produces an empty reply (orders: []) for that seq.
 """
 
 import json
@@ -540,7 +541,7 @@ class Bot:
             or msg.get("tradable") is False
         )
         if warmup:
-            return {"type": "orders", "seq": seq, "orders": []}
+            return {"type": "reply", "seq": seq, "orders": []}
         self.tradable_bars += 1
 
         orders = []
@@ -564,7 +565,7 @@ class Bot:
             if needs_buys:
                 self.pending_target = weights
             self.last_rebalance_bar = self.tradable_bars
-        return {"type": "orders", "seq": seq, "orders": orders}
+        return {"type": "reply", "seq": seq, "orders": orders}
 
 
 def main():
@@ -591,7 +592,7 @@ def main():
                 reply = bot.on_batch(msg)
             except Exception:
                 reply = {
-                    "type": "orders",
+                    "type": "reply",
                     "seq": msg.get("seq"),
                     "orders": [],
                 }

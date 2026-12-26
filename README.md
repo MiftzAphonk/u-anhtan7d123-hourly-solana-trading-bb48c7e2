@@ -11,8 +11,9 @@ paper replay, no real capital).
 `agent-fun/bars-replay/v1` harness. It reads newline-delimited JSON on
 stdin (a `hello` message describing the ~7 Solana-token universe,
 capital, caps and fees, then hourly `batch` messages with bars, fills
-and account state) and replies with exactly one JSON `orders` line per
-batch on stdout. It is fully deterministic: no clock, no randomness, no
+and account state) and replies with exactly one JSON `reply` line per
+batch on stdout (`{"type": "reply", "seq": <batch seq>, "orders": [...]}`).
+It is fully deterministic: no clock, no randomness, no
 environment, no network.
 
 ## Strategy: basket trend-exposure
@@ -49,8 +50,8 @@ names, scaled-integer or decimal forms), with an authoritative
 account snapshot used to re-sync when present in a recognisable shape.
 Equity is tracked cash plus positions marked at the latest close.
 Unknown fields never crash the bot: any exception while handling a
-batch yields an empty orders reply for that `seq`, and warmup batches
-always get empty orders.
+batch yields an empty reply (`orders: []`) for that `seq`, and warmup
+batches always get an empty `orders` list.
 
 ## Run
 
