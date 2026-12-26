@@ -23,20 +23,21 @@ baseline on an unseen forward window, so the bot wins by timing
 exposure and avoiding the worst names rather than by holding the
 basket:
 
-- **Exposure timing.** Every 6 bars (and on the first tradable bar) it
+- **Exposure timing.** Every 12 bars (and on the first tradable bar) it
   computes the equal-weight basket's trailing 12-bar log return.
   Target gross exposure is **0.95** when that return is above +0.5%
-  (uptrend — stay invested), **0.55** in the flat band between −0.5%
-  and +0.5%, and **0.10** below −0.5% (downtrend — sit in cash while
-  buy-and-hold absorbs the drawdown). With under 12 bars of history it
-  uses what is available (≥ 3 bars), defaulting to 0.60 exposure with
-  almost no history.
+  (uptrend — stay invested), **0.70** in the flat band between −0.5%
+  and +0.5%, and **0.25** below −0.5% (downtrend — sit mostly in cash
+  while buy-and-hold absorbs most of the drawdown). With under 12 bars
+  of history it uses what is available (≥ 3 bars), defaulting to 0.60
+  exposure with almost no history.
 - **Falling-knife filter.** Symbols whose own 12-bar return is worse
   than −8% are excluded and their weight redistributed equally over
   the survivors. Per-symbol weight is capped at the harness
   `max_weight_bps`.
-- **Low turnover.** A 3%-of-equity no-trade band per symbol and a
-  minimum order of max(min_notional, 0.5% of equity) keep fees,
+- **Low turnover.** Rebalancing only every 12 bars, a 6%-of-equity
+  no-trade band per symbol and a minimum order of
+  max(min_notional, 1% of equity) keep fees,
   slippage and impact from eating the edge. Sells go first; buys only
   in a reply with no sells (sell proceeds cannot fund same-reply
   buys), with the buy leg carried to the next batch against the stored

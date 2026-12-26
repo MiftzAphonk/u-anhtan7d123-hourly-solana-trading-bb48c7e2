@@ -21,21 +21,22 @@ the basket is rising, (b) be mostly in cash when the basket is falling,
 and (c) avoid the worst individual names, all while trading rarely
 enough that fees/slippage/impact do not eat the edge.  Concretely:
 
-1. Trend-following exposure timing.  Every 6 bars (and on the first
+1. Trend-following exposure timing.  Every 12 bars (and on the first
    tradable bar) the bot computes the equal-weight basket's trailing
    12-bar log return across the ~7 Solana tokens.  Target gross
    exposure is 0.95 when that return is above +0.5% (uptrend: stay
    essentially fully invested so upside participation matches or beats
-   B&H), 0.55 in the flat band between -0.5% and +0.5% (half invested:
-   give up little in a drift, lose half as much in a slide), and 0.10
-   below -0.5% (downtrend: sit in cash and let B&H absorb the drawdown
-   alone -- this is where most of the relative edge is earned, since
-   crypto baskets fall faster and further than they rise).  With fewer
-   than 12 bars of history the available history (>= 3 bars) is used;
-   with almost no history the bot defaults to a neutral 0.60 exposure
-   rather than guessing.  Hourly bars with a 12-bar lookback and a
-   6-bar rebalance cadence react to regime changes within hours, not
-   days, without chasing single-bar noise.
+   B&H), 0.70 in the flat band between -0.5% and +0.5% (mostly
+   invested: give up little in a drift, lose less in a slide), and
+   0.25 below -0.5% (downtrend: sit mostly in cash and let B&H absorb
+   most of the drawdown alone -- this is where most of the relative
+   edge is earned, since crypto baskets fall faster and further than
+   they rise).  With fewer than 12 bars of history the available
+   history (>= 3 bars) is used; with almost no history the bot
+   defaults to a neutral 0.60 exposure rather than guessing.  Hourly
+   bars with a 12-bar lookback and a 12-bar rebalance cadence react to
+   regime changes within hours, not days, without chasing single-bar
+   noise or churning the book.
 
 2. Falling-knife filter.  Within the basket, any symbol whose own
    trailing 12-bar return is worse than -8% is excluded entirely and
@@ -46,9 +47,9 @@ enough that fees/slippage/impact do not eat the edge.  Concretely:
    the harness cap (caps.max_weight_bps), so no single name can
    dominate the book.
 
-3. Low turnover.  Rebalancing only every 6 bars, a 3%-of-equity
+3. Low turnover.  Rebalancing only every 12 bars, a 6%-of-equity
    no-trade band per symbol, and a minimum order size of
-   max(min_notional, 0.5% of equity) keep the bot from paying the
+   max(min_notional, 1% of equity) keep the bot from paying the
    fee + slippage + impact toll on noise.  Sells are issued first and
    buys only in a reply with no sells (sell proceeds cannot fund
    same-reply buys in this harness), with the buy leg carried to the
@@ -75,16 +76,16 @@ import sys
 
 # --- Strategy parameters -------------------------------------------------
 LOOKBACK_BARS = 12          # trailing window for basket/symbol returns
-REBALANCE_EVERY_BARS = 6    # exposure re-evaluated this often
+REBALANCE_EVERY_BARS = 12   # exposure re-evaluated this often
 TREND_UP_THRESHOLD = 0.005  # basket 12-bar log return above -> full risk
 TREND_DOWN_THRESHOLD = -0.005
 EXPOSURE_UP = 0.95
-EXPOSURE_FLAT = 0.55
-EXPOSURE_DOWN = 0.10
+EXPOSURE_FLAT = 0.70
+EXPOSURE_DOWN = 0.25
 EXPOSURE_NO_HISTORY = 0.60  # default before enough bars exist
 KNIFE_THRESHOLD = -0.08     # exclude symbols down more than this (12-bar)
-NO_TRADE_BAND = 0.03        # per-symbol band, fraction of equity
-MIN_ORDER_EQUITY_FRACTION = 0.005
+NO_TRADE_BAND = 0.06        # per-symbol band, fraction of equity
+MIN_ORDER_EQUITY_FRACTION = 0.01
 MAX_SLIPPAGE_BPS = 300
 
 
@@ -250,7 +251,7 @@ class Bot:
             if status and status != "filled":
                 # Rejected / cancelled: nothing to book, but the book is
                 # now off-target, so retry the rebalance next batch
-                # instead of waiting out the 6-bar cadence.
+                # instead of waiting out the 12-bar cadence.
                 self.retry_rebalance = True
                 continue
             pending = self.pending_orders.get(str(client_id)) or {}
